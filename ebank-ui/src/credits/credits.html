@@ -1,0 +1,1350 @@
+<div class="credit-container">
+
+    @if (!auth.loggedIn) {
+        <section class="credit-card">
+            <h2>Connectez-vous pour accéder aux crédits</h2>
+            <button type="button" (click)="auth.login()">Se connecter</button>
+        </section>
+    } @else if (auth.isClient || auth.isAdvisor) {
+    <div class="credit-tabs">
+
+        @if (auth.isClient) {
+        <button
+                [class.selected]="activeTab === 'depot'"
+                (click)="activeTab = 'depot'">
+            <lucide-icon [img]="ico.Plus" [size]="18" />
+            Nouvelle demande
+        </button>
+
+        <button
+                [class.selected]="activeTab === 'historique'"
+                (click)="openHistory()">
+            <lucide-icon [img]="ico.FileText" [size]="18" />
+            Mes demandes
+        </button>
+
+        <button
+                [class.selected]="activeTab === 'telegram'"
+                (click)="activeTab = 'telegram'">
+
+            <lucide-icon [img]="ico.Send" [size]="18" />
+
+            Telegram
+
+        </button>
+        }
+
+        @if (auth.isAdvisor) {
+        <button
+                [class.selected]="activeTab === 'conseiller'"
+                (click)="openAdvisor()">
+            <lucide-icon [img]="ico.ClipboardList" [size]="18" />
+            Espace conseiller
+        </button>
+        }
+
+    </div>
+
+    @if (auth.isClient || activeTab === 'conseiller') {
+    @if (activeTab === 'depot') {
+
+        <section class="credit-card">
+
+            <div class="credit-icon">
+                <lucide-icon [img]="ico.HandCoins" [size]="28" />
+            </div>
+
+            <h2>Demander un crédit</h2>
+
+            <p>
+                Complétez votre demande de financement en quelques étapes.
+            </p>
+
+            <div class="steps">
+
+                <div class="step" [class.current]="step === 'form'">
+                    <span>1</span>
+                    Saisie
+                </div>
+
+                <div class="step-line"></div>
+
+                <div class="step"
+                     [class.current]="step === 'confirmation'">
+                    <span>2</span>
+                    Confirmation
+                </div>
+
+                <div class="step-line"></div>
+
+                <div class="step" [class.current]="step === 'success'">
+                    <span>3</span>
+                    Dépôt
+                </div>
+
+            </div>
+
+            @if (error) {
+                <div class="credit-error" role="alert">
+                    {{ error }}
+                </div>
+            }
+
+            <!-- Etape 1 : Formulaire -->
+
+            @if (step === 'form') {
+
+                <form
+                        class="credit-form"
+                        (ngSubmit)="prepareConfirmation()">
+
+                    <div class="form-grid">
+
+                        <div class="form-field">
+
+                            <label for="montant">
+                                Montant du crédit
+                            </label>
+
+                            <div class="input-container">
+
+                                <lucide-icon
+                                        [img]="ico.Banknote"
+                                        [size]="19" />
+
+                                <input
+                                        id="montant"
+                                        name="montant"
+                                        type="number"
+                                        [(ngModel)]="montant"
+                                        min="0.01"
+                                        step="0.01"
+                                        placeholder="Ex. 50 000"
+                                        required />
+
+                                <span>MAD</span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-field">
+
+                            <label for="dureeMois">
+                                Durée de remboursement
+                            </label>
+
+                            <div class="input-container">
+
+                                <lucide-icon
+                                        [img]="ico.CalendarDays"
+                                        [size]="19" />
+
+                                <input
+                                        id="dureeMois"
+                                        name="dureeMois"
+                                        type="number"
+                                        [(ngModel)]="dureeMois"
+                                        min="1"
+                                        step="1"
+                                        placeholder="Ex. 36"
+                                        required />
+
+                                <span>Mois</span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="credit-actions">
+
+                        <button
+                                type="submit"
+                                class="credit-primary"
+                                [disabled]="!isValid">
+
+                            Continuer
+
+                            <lucide-icon
+                                    [img]="ico.ArrowRight"
+                                    [size]="18" />
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            }
+
+            <!-- Etape 2 : Confirmation -->
+
+            @if (step === 'confirmation') {
+
+                <div class="credit-summary">
+
+                    <h3>Récapitulatif de votre demande</h3>
+
+                    <div class="summary-row">
+
+                        <span>Montant demandé</span>
+
+                        <strong>
+                            {{ montant | number:'1.2-2' }} MAD
+                        </strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Durée de remboursement</span>
+
+                        <strong>
+                            {{ dureeMois }} mois
+                        </strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Canal de dépôt</span>
+
+                        <strong>Application Web</strong>
+
+                    </div>
+
+                </div>
+
+                <p class="confirmation-message">
+                    Vérifiez les informations avant de confirmer.
+                    Votre demande sera transmise à un conseiller.
+                </p>
+
+                <div class="credit-actions">
+
+                    <button
+                            class="credit-secondary"
+                            (click)="goBack()"
+                            [disabled]="submitting">
+
+                        <lucide-icon
+                                [img]="ico.ArrowLeft"
+                                [size]="18" />
+
+                        Modifier
+
+                    </button>
+
+                    <button
+                            class="credit-primary"
+                            (click)="submitCredit()"
+                            [disabled]="submitting">
+
+                        <lucide-icon
+                                [img]="ico.Send"
+                                [size]="18" />
+
+                        {{ submitting ? 'Envoi en cours...' : 'Confirmer le dépôt' }}
+
+                    </button>
+
+                </div>
+
+            }
+
+            <!-- Etape 3 : Succès -->
+
+            @if (step === 'success' && createdCredit) {
+
+                <div class="credit-success">
+
+                    <div class="success-icon">
+
+                        <lucide-icon
+                                [img]="ico.CircleCheck"
+                                [size]="42" />
+
+                    </div>
+
+                    <h2>Demande déposée avec succès</h2>
+
+                    <p>
+                        Votre demande est en attente de traitement.
+                    </p>
+
+                    <div class="credit-reference">
+
+                        <span>Référence de votre demande</span>
+
+                        <strong>{{ createdCredit.reference }}</strong>
+
+                    </div>
+
+                    <div class="credit-actions">
+
+                        <button
+                                class="credit-secondary"
+                                (click)="resetForm()">
+
+                            Nouvelle demande
+
+                        </button>
+
+                        <button
+                                class="credit-primary"
+                                (click)="openHistory()">
+
+                            Mes demandes
+
+                            <lucide-icon
+                                    [img]="ico.ArrowRight"
+                                    [size]="18" />
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            }
+
+        </section>
+
+    }
+    @if (activeTab === 'historique') {
+
+        <section class="credit-card">
+
+            <div class="history-header">
+
+                <div>
+                    <h2>Mes demandes de crédit</h2>
+
+                    <p>
+                        Consultez et suivez vos demandes de financement.
+                    </p>
+                </div>
+
+                <div class="history-controls">
+
+                    <select [(ngModel)]="statusFilter"
+                            aria-label="Filtrer par statut">
+
+                        <option value="ALL">Tous les statuts</option>
+                        <option value="EN_ATTENTE">En attente</option>
+                        <option value="ACCEPTEE">Acceptées</option>
+                        <option value="REFUSEE">Refusées</option>
+
+                    </select>
+
+                    <button
+                            class="credit-secondary"
+                            (click)="loadCredits()"
+                            [disabled]="loadingCredits"
+                            title="Actualiser"
+                            aria-label="Actualiser">
+
+                        <lucide-icon
+                                [img]="ico.RefreshCw"
+                                [size]="18" />
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Chargement -->
+
+            @if (loadingCredits) {
+
+                <div class="credit-empty">
+                    <div class="credit-spinner"></div>
+                    <p>Chargement de vos demandes...</p>
+                </div>
+
+            }
+
+            <!-- Erreur -->
+
+            @else if (historyError) {
+
+                <div class="credit-error" role="alert">
+                    {{ historyError }}
+                </div>
+
+            }
+
+            <!-- Liste vide -->
+
+            @else if (filteredCredits.length === 0) {
+
+                <div class="credit-empty">
+
+                    <lucide-icon
+                            [img]="ico.FileText"
+                            [size]="42" />
+
+                    <h3>Aucune demande trouvée</h3>
+
+                    @if (credits.length === 0) {
+
+                        <p>
+                            Vous n'avez pas encore déposé de demande de crédit.
+                        </p>
+
+                        <button
+                                class="credit-primary"
+                                (click)="resetForm(); activeTab = 'depot'">
+
+                            <lucide-icon [img]="ico.Plus" [size]="18" />
+
+                            Nouvelle demande
+
+                        </button>
+
+                    } @else {
+
+                        <p>
+                            Aucune demande ne correspond à ce filtre.
+                        </p>
+
+                    }
+
+                </div>
+
+            }
+
+            <!-- Tableau -->
+
+            @else {
+
+                <div class="credit-table-container">
+
+                    <table class="credit-table">
+
+                        <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Montant</th>
+                            <th>Durée</th>
+                            <th>Canal</th>
+                            <th>Date de dépôt</th>
+                            <th>Statut</th>
+                            <th>Détails</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @for (credit of filteredCredits; track credit.reference) {
+
+                                <tr>
+
+                                    <td>
+                  <span
+                          class="reference-text"
+                          [title]="credit.reference">
+
+                    #{{ credit.reference.slice(0, 8).toUpperCase() }}
+
+                  </span>
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ credit.montant | number:'1.2-2' }} MAD
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {{ credit.dureeMois }} mois
+                                    </td>
+
+                                    <td>
+
+                  <span class="credit-channel">
+
+                    <lucide-icon
+                            [img]="credit.canal === 'TELEGRAM'
+                        ? ico.MessageCircle
+                        : ico.Globe"
+                            [size]="16" />
+
+                      {{ credit.canal === 'TELEGRAM'
+                      ? 'Telegram'
+                      : 'Web' }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+                                        {{ credit.deposeLe | date:'dd/MM/yyyy' }}
+                                    </td>
+
+                                    <td>
+
+                  <span
+                          class="status-badge"
+                          [ngClass]="getStatusClass(credit.statut)">
+
+                    {{ getStatusLabel(credit.statut) }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        <button
+                                                class="detail-button"
+                                                (click)="openDetails(credit)"
+                                                title="Voir les détails"
+                                                aria-label="Voir les détails">
+
+                                            <lucide-icon
+                                                    [img]="ico.Eye"
+                                                    [size]="18" />
+
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="history-footer">
+
+                    {{ filteredCredits.length }}
+                    demande(s) affichée(s)
+
+                </div>
+
+            }
+
+        </section>
+
+    }
+    @if (activeTab === 'conseiller') {
+
+        <section class="credit-card">
+
+            <div class="history-header">
+
+                <div>
+                    <h2>Gestion des demandes de crédit</h2>
+
+                    <p>
+                        Consultez et traitez les demandes de financement.
+                    </p>
+                </div>
+
+                <button
+                        class="credit-secondary"
+                        (click)="loadAllCredits()"
+                        [disabled]="loadingAdvisor">
+
+                    <lucide-icon
+                            [img]="ico.RefreshCw"
+                            [size]="18" />
+
+                    Actualiser
+
+                </button>
+
+            </div>
+
+            <!-- Dashboard conseiller -->
+
+            <app-credit-dashboard
+                    [refresh]="dashboardVersion">
+            </app-credit-dashboard>
+            <!-- Recherche et filtres -->
+
+            <div class="advisor-toolbar">
+
+                <div class="advisor-search">
+
+                    <lucide-icon
+                            [img]="ico.Search"
+                            [size]="18" />
+
+                    <input
+                            type="search"
+                            [(ngModel)]="advisorSearch"
+                            placeholder="Rechercher par référence ou client..."
+                            aria-label="Rechercher une demande" />
+
+                </div>
+
+                <div class="history-controls">
+
+                    <select
+                            [(ngModel)]="advisorFilter"
+                            aria-label="Filtrer par statut">
+
+                        <option value="ALL">Tous les statuts</option>
+                        <option value="EN_ATTENTE">En attente</option>
+                        <option value="ACCEPTEE">Acceptées</option>
+                        <option value="REFUSEE">Refusées</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <!-- Succès -->
+
+            @if (advisorSuccess) {
+
+                <div class="advisor-success" role="status">
+
+                    <lucide-icon
+                            [img]="ico.CircleCheck"
+                            [size]="19" />
+
+                    {{ advisorSuccess }}
+
+                </div>
+
+            }
+
+            <!-- Erreur -->
+
+            @if (advisorError) {
+
+                <div class="credit-error" role="alert">
+                    {{ advisorError }}
+                </div>
+
+            }
+
+            <!-- Chargement -->
+
+            @if (loadingAdvisor) {
+
+                <div class="credit-empty">
+                    <div class="credit-spinner"></div>
+                    <p>Chargement des demandes...</p>
+                </div>
+
+            }
+
+            @else if (filteredAdvisorCredits.length === 0 && !advisorError) {
+
+                <div class="credit-empty">
+
+                    <lucide-icon
+                            [img]="ico.ClipboardList"
+                            [size]="42" />
+
+                    <h3>Aucune demande trouvée</h3>
+
+                    <p>
+                        Aucune demande ne correspond aux critères sélectionnés.
+                    </p>
+
+                </div>
+
+            }
+
+            @else if (filteredAdvisorCredits.length > 0) {
+
+                <div class="credit-table-container">
+
+                    <table class="credit-table">
+
+                        <thead>
+
+                        <tr>
+                            <th>Référence</th>
+                            <th>Client</th>
+                            <th>Montant</th>
+                            <th>Durée</th>
+                            <th>Canal</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @for (
+                                credit of filteredAdvisorCredits;
+                                track credit.reference
+                                    ) {
+
+                                <tr>
+
+                                    <td>
+                  <span
+                          class="reference-text"
+                          [title]="credit.reference">
+
+                    #{{ credit.reference.slice(0, 8).toUpperCase() }}
+
+                  </span>
+                                    </td>
+
+                                    <td>
+                  <span
+                          class="advisor-client"
+                          [title]="credit.client">
+
+                    {{ credit.client }}
+
+                  </span>
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ credit.montant | number:'1.2-2' }} MAD
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {{ credit.dureeMois }} mois
+                                    </td>
+
+                                    <td>
+
+                  <span class="credit-channel">
+
+                    <lucide-icon
+                            [img]="credit.canal === 'TELEGRAM'
+                        ? ico.MessageCircle
+                        : ico.Globe"
+                            [size]="16" />
+
+                      {{ credit.canal === 'TELEGRAM'
+                      ? 'Telegram'
+                      : 'Web' }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+                                        {{ credit.deposeLe | date:'dd/MM/yyyy' }}
+                                    </td>
+
+                                    <td>
+
+                  <span
+                          class="status-badge"
+                          [ngClass]="getStatusClass(credit.statut)">
+
+                    {{ getStatusLabel(credit.statut) }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (credit.statut === 'EN_ATTENTE') {
+
+                                            <div class="decision-buttons">
+
+                                                <button
+                                                        class="accept-button"
+                                                        title="Accepter"
+                                                        aria-label="Accepter"
+                                                        (click)="openDecision(credit, 'ACCEPTEE')">
+
+                                                    <lucide-icon
+                                                            [img]="ico.Check"
+                                                            [size]="18" />
+
+                                                </button>
+
+                                                <button
+                                                        class="reject-button"
+                                                        title="Refuser"
+                                                        aria-label="Refuser"
+                                                        (click)="openDecision(credit, 'REFUSEE')">
+
+                                                    <lucide-icon
+                                                            [img]="ico.X"
+                                                            [size]="18" />
+
+                                                </button>
+
+                                            </div>
+
+                                        } @else {
+
+                                            <span
+                                                    class="locked-decision"
+                                                    [title]="credit.motif || 'Décision enregistrée'">
+
+                      <lucide-icon
+                              [img]="ico.LockKeyhole"
+                              [size]="15" />
+
+                      Traitée
+
+                    </span>
+
+                                        }
+
+                                    </td>
+
+                                </tr>
+
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="history-footer">
+
+                    {{ filteredAdvisorCredits.length }}
+                    demande(s) affichée(s)
+
+                </div>
+
+            }
+
+        </section>
+
+    }
+
+    @if (selectedCredit && activeTab === 'historique') {
+
+        <div
+                class="credit-overlay"
+                (click)="closeDetails()">
+
+            <section
+                    class="credit-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="credit-detail-title"
+                    (click)="$event.stopPropagation()"
+                    (keydown.escape)="closeDetails()">
+
+                <div class="modal-header">
+
+                    <h2 id="credit-detail-title">
+                        Détails de la demande
+                    </h2>
+
+                    <button
+                            class="detail-button"
+                            aria-label="Fermer"
+                            (click)="closeDetails()">
+
+                        <lucide-icon [img]="ico.X" [size]="20" />
+
+                    </button>
+
+                </div>
+
+                <div class="credit-reference">
+
+                    <span>Référence complète</span>
+
+                    <strong>
+                        {{ selectedCredit.reference }}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+                    <span>Montant</span>
+
+                    <strong>
+                        {{ selectedCredit.montant | number:'1.2-2' }} MAD
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Durée</span>
+
+                    <strong>
+                        {{ selectedCredit.dureeMois }} mois
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Canal</span>
+
+                    <strong>
+                        {{ selectedCredit.canal === 'TELEGRAM'
+                        ? 'Telegram'
+                        : 'Application Web' }}
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Date de dépôt</span>
+
+                    <strong>
+                        {{ selectedCredit.deposeLe | date:'dd/MM/yyyy HH:mm' }}
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Statut</span>
+
+                    <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(selectedCredit.statut)">
+
+          {{ getStatusLabel(selectedCredit.statut) }}
+
+        </span>
+
+                </div>
+
+                @if (selectedCredit.traiteLe) {
+
+                    <div class="summary-row">
+
+                        <span>Date de traitement</span>
+
+                        <strong>
+                            {{ selectedCredit.traiteLe | date:'dd/MM/yyyy HH:mm' }}
+                        </strong>
+
+                    </div>
+
+                }
+
+                @if (selectedCredit.motif) {
+
+                    <div class="decision-reason">
+
+                        <h3>Motif de la décision</h3>
+
+                        <p>{{ selectedCredit.motif }}</p>
+
+                    </div>
+
+                }
+
+                <div class="credit-actions">
+
+                    <button
+                            class="credit-secondary"
+                            (click)="closeDetails()">
+
+                        Fermer
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    }
+
+    @if (decisionCredit && activeTab === 'conseiller') {
+
+        <div
+                class="credit-overlay"
+                (click)="closeDecision()">
+
+            <section
+                    class="credit-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="decision-title"
+                    (click)="$event.stopPropagation()"
+                    (keydown.escape)="closeDecision()">
+
+                <div class="modal-header">
+
+                    <h2 id="decision-title">
+
+                        {{ decisionStatus === 'ACCEPTEE'
+                        ? 'Accepter la demande'
+                        : 'Refuser la demande' }}
+
+                    </h2>
+
+                    <button
+                            class="detail-button"
+                            aria-label="Fermer"
+                            (click)="closeDecision()"
+                            [disabled]="processingDecision">
+
+                        <lucide-icon
+                                [img]="ico.X"
+                                [size]="20" />
+
+                    </button>
+
+                </div>
+
+                <div class="credit-reference">
+
+                    <span>Référence de la demande</span>
+
+                    <strong>
+                        {{ decisionCredit.reference }}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Client</span>
+
+                    <strong class="decision-client">
+                        {{ decisionCredit.client }}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Montant demandé</span>
+
+                    <strong>
+                        {{ decisionCredit.montant | number:'1.2-2' }} MAD
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Durée</span>
+
+                    <strong>
+                        {{ decisionCredit.dureeMois }} mois
+                    </strong>
+
+                </div>
+
+                <div class="decision-field">
+
+                    <label for="decisionReason">
+
+                        Motif de la décision
+                        <span>*</span>
+
+                    </label>
+
+                    <textarea
+                            id="decisionReason"
+                            [(ngModel)]="decisionReason"
+                            rows="4"
+                            maxlength="1000"
+                            required
+                            [disabled]="processingDecision"
+                            placeholder="Saisissez le motif de votre décision...">
+        </textarea>
+
+                    <small>
+                        {{ decisionReason.length }} / 1000
+                    </small>
+
+                </div>
+
+                <div class="decision-warning">
+
+                    <lucide-icon
+                            [img]="ico.LockKeyhole"
+                            [size]="18" />
+
+                    Cette décision est définitive et ne pourra plus être modifiée.
+
+                </div>
+
+                @if (decisionError) {
+
+                    <div class="credit-error" role="alert">
+                        {{ decisionError }}
+                    </div>
+
+                }
+
+                <div class="credit-actions">
+
+                    <button
+                            class="credit-secondary"
+                            (click)="closeDecision()"
+                            [disabled]="processingDecision">
+
+                        Annuler
+
+                    </button>
+
+                    <button
+                            class="confirm-decision"
+                            [class.confirm-accept]="decisionStatus === 'ACCEPTEE'"
+                            [class.confirm-reject]="decisionStatus === 'REFUSEE'"
+                            [disabled]="!decisionReason.trim() || processingDecision"
+                            (click)="confirmDecision()">
+
+                        @if (processingDecision) {
+
+                            Traitement...
+
+                        } @else {
+
+                            {{ decisionStatus === 'ACCEPTEE'
+                            ? "Confirmer l'acceptation"
+                            : "Confirmer le refus" }}
+
+                        }
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    }
+
+    @if (activeTab === 'telegram') {
+
+        <section class="credit-card telegram-card">
+
+            <div class="telegram-header">
+
+                <div class="telegram-icon">
+
+                    <lucide-icon
+                            [img]="ico.Send"
+                            [size]="30" />
+
+                </div>
+
+                <div>
+
+                    <h2>Associer mon compte Telegram</h2>
+
+                    <p>
+                        Déposez vos demandes de crédit directement
+                        depuis votre conversation Telegram.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- Instructions -->
+
+            <div class="telegram-instructions">
+
+                <div class="telegram-step">
+
+                    <span>1</span>
+
+                    <div>
+                        <h3>Générez votre code</h3>
+                        <p>
+                            Un code personnel valable cinq minutes sera créé.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="telegram-step">
+
+                    <span>2</span>
+
+                    <div>
+                        <h3>Ouvrez Telegram</h3>
+                        <p>
+                            Accédez à votre conversation privée avec le bot E-Bank.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="telegram-step">
+
+                    <span>3</span>
+
+                    <div>
+                        <h3>Envoyez la commande</h3>
+                        <p>
+                            Copiez la commande générée et envoyez-la au bot
+                            pour confirmer l'association.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Erreurs -->
+
+            @if (telegramError) {
+
+                <div class="credit-error" role="alert">
+
+                    {{ telegramError }}
+
+                </div>
+
+            }
+
+            <!-- Génération -->
+
+            @if (!telegramCode) {
+
+                @if (telegramExpiration > 0
+                && remainingSeconds === 0
+                && !generatingCode
+                && !telegramError) {
+
+                    <div class="telegram-expired">
+
+                        <lucide-icon
+                                [img]="ico.Clock"
+                                [size]="18" />
+
+                        Votre code a expiré. Générez un nouveau code.
+
+                    </div>
+
+                }
+
+                <button
+                        class="credit-primary"
+                        (click)="generateTelegramCode()"
+                        [disabled]="generatingCode">
+
+                    <lucide-icon
+                            [img]="ico.Link2"
+                            [size]="18" />
+
+                    {{ generatingCode
+                    ? 'Génération en cours...'
+                    : 'Générer mon code Telegram' }}
+
+                </button>
+
+            }
+
+            <!-- Code généré -->
+
+            @if (telegramCode && remainingSeconds > 0) {
+
+                <div class="telegram-code-box">
+
+                    <div class="telegram-code-header">
+
+                        <h3>Votre commande Telegram</h3>
+
+                        <div
+                                class="telegram-timer"
+                                [class.timer-warning]="remainingSeconds <= 60">
+
+                            <lucide-icon
+                                    [img]="ico.Clock"
+                                    [size]="17" />
+
+                            {{ formattedTime }}
+
+                        </div>
+
+                    </div>
+
+                    <div class="telegram-command">
+
+                        <code>{{ telegramCommand }}</code>
+
+                        <button
+                                class="copy-command"
+                                (click)="copyTelegramCommand()"
+                                [title]="copied ? 'Copié' : 'Copier la commande'">
+
+                            <lucide-icon
+                                    [img]="copied ? ico.Check : ico.Copy"
+                                    [size]="18" />
+
+                            {{ copied ? 'Copié' : 'Copier' }}
+
+                        </button>
+
+                    </div>
+
+                    <div class="telegram-progress">
+
+                        <div
+                                class="telegram-progress-value"
+                                [class.progress-warning]="remainingSeconds <= 60"
+                                [style.width.%]="remainingSeconds / 300 * 100">
+                        </div>
+
+                    </div>
+
+                    <div class="telegram-regenerate">
+
+                        <button
+                                class="credit-secondary"
+                                (click)="generateTelegramCode()"
+                                [disabled]="generatingCode">
+
+                            <lucide-icon
+                                    [img]="ico.RefreshCw"
+                                    [size]="17" />
+
+                            Régénérer
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            }
+
+            <!-- Sécurité -->
+
+            <div class="telegram-security">
+
+                <lucide-icon
+                        [img]="ico.ShieldCheck"
+                        [size]="22" />
+
+                <div>
+
+                    <strong>Sécurité de votre compte</strong>
+
+                    <p>
+                        Ne partagez jamais cette commande avec une autre personne.
+                        Envoyez-la uniquement au bot officiel E-Bank
+                        dans une conversation privée.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    }
+
+    }
+    } @else {
+        <p role="alert">Ce compte n'a aucun rôle E-Bank.</p>
+    }
+</div>
